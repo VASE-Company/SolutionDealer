@@ -6,7 +6,7 @@ class Sectors_model extends CI_Model{
 	function __construct() {        
         parent::__construct();        
 
-        $this->company_db = $this->load->database('default', TRUE); 
+        $this->company_db = getSharedCompanyDb();
     } 
 
    	function getSectors($parameters=NULL){				

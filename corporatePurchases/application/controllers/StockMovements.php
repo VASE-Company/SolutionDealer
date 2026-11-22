@@ -667,8 +667,7 @@ class StockMovements extends CI_Controller {
 			redirect('/stockMovements/listing');
 		}
 
-		$execute = ((int)$execute == 1);
-		$execute=0;
+		$execute = ((int)$execute == 1);		
 		$observation = "Puesta a 0 de articulos que no manejan stock (servicios)";
 		$typeId = $this->config->item('outputStockMovementTypeId');
 

@@ -3,10 +3,17 @@ class Orders_model extends CI_Model{
 
     private $company_db;    
 
+	//Indicadores para procesos del sistema (ej. unificacion de depositos). En el uso normal quedan en false.
+	//skipNotifications: no envia mails ni genera notificaciones al cambiar de estado.
+	//deferStockReservation: al crear un pedido en AUT no reserva stock en el momento; la reserva la hace
+	//despues updatePendingStock, por orden de fecha maxima, igual que cuando ingresa stock.
+	public $skipNotifications = false;
+	public $deferStockReservation = false;
+
     function __construct() {        
         parent::__construct();        
 
-        $this->company_db = $this->load->database('default', TRUE); 
+        $this->company_db = getSharedCompanyDb();
     }        	     	
 
 	function getGeneralFilter($parameters=NULL){		
@@ -1110,8 +1117,8 @@ class Orders_model extends CI_Model{
 			} else {																
 				
 				$allowEditDetail = ($newOrder || in_array($currentStateId, array('ARM','TOAUT')));
-
-				$this->_setOrderDetails($data['id'],$data['details'],$generatePurchaseOrder,$allowEditDetail);
+				
+				$this->_setOrderDetails($data['id'],$data['details'],($generatePurchaseOrder && !$this->deferStockReservation),$allowEditDetail);
  
 
 				if (isset($data['paymentSectors']))
@@ -1143,7 +1150,7 @@ class Orders_model extends CI_Model{
 				                 	 'entityId'=>$data['stateId']);
 					$this->setHistory($history);
 
-					$this->notifyStateToUsers($data['id']);
+					if (!$this->skipNotifications) $this->notifyStateToUsers($data['id']);
 
 					if ($data['stateId'] == "CAN") {						
 						$this->_reassignOrderStock($data['id']);

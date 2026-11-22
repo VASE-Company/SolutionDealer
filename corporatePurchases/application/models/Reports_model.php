@@ -6,7 +6,7 @@ class Reports_model extends CI_Model{
     function __construct() {        
         parent::__construct();        
         
-        $this->company_db = $this->load->database('default', TRUE); 
+        $this->company_db = getSharedCompanyDb();
     }  
    
 	function getSummaryStock($parameters=NULL){				
@@ -547,7 +547,15 @@ class Reports_model extends CI_Model{
 				break;
 				case 'fam':
 					$order .= "familyDescription ".$auxOrder.", description, quantityToBuy DESC ";
-				break;					
+				break;	
+				default:
+					if (strpos($parameters['fieldOrder'], 'buy') !== false) {
+					    $wId = (int)str_replace("buy","",$parameters['fieldOrder']);
+					    if ($wId > 0) {
+					    	$order .= "quantityToBuy".$wId." ".$auxOrder.", familyDescription, description ";
+					    }
+					}
+				break;				
 			}														
 		}
 		if ($order == "") {

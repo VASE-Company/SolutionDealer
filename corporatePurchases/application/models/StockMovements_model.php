@@ -3,10 +3,13 @@ class StockMovements_model extends CI_Model{
     
     private $company_db;         
 
+    //Ids de los registros creados por el ultimo setStockMovement, en el mismo orden que $data['details']
+	public $lastInsertedIds = array();	
+
 	function __construct() {        
         parent::__construct();        
 
-        $this->company_db = $this->load->database('default', TRUE); 
+        $this->company_db = getSharedCompanyDb();
     } 
 
    	function getStockMovements($parameters=NULL){				
@@ -345,11 +348,13 @@ class StockMovements_model extends CI_Model{
 		}
 		
 		return $exists;
-	}
+	}	
 	
 	function setStockMovement($data){		
+		$this->lastInsertedIds = array();		
+
 		if (!empty($data) && isset($data['details']) && count($data['details'])) {	
-			$this->load->model('articles_model','articles');									
+			$this->load->model('articles_model','articles');												
 
 			$details = $data['details'];			
 				
@@ -361,10 +366,9 @@ class StockMovements_model extends CI_Model{
 				$row = $queryTypes->row_array();
 
 				$input = $row['input'];					
-			} else {
+			} else {				
 				return false;
 			}
-
 			$detailNewIds = array();
 			$saveOK = true;		
 			$date = getCurrentDate();
@@ -381,11 +385,15 @@ class StockMovements_model extends CI_Model{
 				if ($input == 1) {					
 					$this->company_db->set('unitPrice',$details[$i]['unitPrice']);	
 					$this->company_db->set('freeQuantity',$details[$i]['quantity']);	
+					//Opcional: un traslado copia la marca de datos incompletos del lote de origen - Unificación
+					if (isset($details[$i]['incompleteData']) && (int)$details[$i]['incompleteData'] == 1) {
+						$this->company_db->set('incompleteData',1);
+					}
 				} else {
 					$this->company_db->set('unitPrice',0);
 					$this->company_db->set('freeQuantity',0);
 				}
-				$this->company_db->set('system',(isset($data['system']) && $data['system'] ? 1 : 0));
+				$this->company_db->set('system',(isset($data['system']) && $data['system'] ? 1 : 0));				
 
 				if ((float)$details[$i]['id'] > 0) {							
 					//NOT EDITABLE
@@ -427,6 +435,8 @@ class StockMovements_model extends CI_Model{
 				$this->company_db->where_in('id', $detailNewIds);
 				$this->company_db->update('stockMovements');	
 			}
+
+			if ($saveOK) $this->lastInsertedIds = $detailNewIds;
 
 			return $saveOK;																		
 		} else {

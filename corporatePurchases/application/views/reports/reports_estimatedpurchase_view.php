@@ -1,12 +1,16 @@
 <?php       
-    $pagination = (isset($data['pagination'])?$data['pagination']:"");
-    if (!isset($fieldOrder) || !isset($typeOrder)) {
-        $fieldOrder = "buy";
-        $typeOrder = "desc";
-    }    
+    $pagination = (isset($data['pagination'])?$data['pagination']:"");    
     $warehouses = $data['warehouses'];        
     $totalRecords = $data['totalRecords'];         
     $data = $data['data'];         
+    if (!isset($fieldOrder) || !isset($typeOrder)) {
+        if (isset($warehouses) && count($warehouses) == 1) {
+            $fieldOrder = "buy".$warehouses[0]['id'];
+        } else {
+            $fieldOrder = "buy";
+        }
+        $typeOrder = "desc";
+    }    
 ?>
 <div class="card">                       
     <div class="card-body">    
@@ -68,15 +72,20 @@
                             ?>                            
                             <th nowrap="nowrap" class="table-border-strong">Tasa de Uso</th>                                                                                                                                    
                             <th nowrap="nowrap" class="table-border-strong">Stock</th>                                                                                                                                                                
-                            <th nowrap="nowrap" class="table-border-strong">Compra</th>                                                                                                                                                                
+                            <th nowrap="nowrap" class="table-border-strong" style="min-width: 100px;">Compra
+                                <?php echo generateOrderButton(true,($fieldOrder == 'buy'.$warehouses[$i]['id'] && $typeOrder == 'asc'),'reports/result?fOrd=buy'.$warehouses[$i]['id'].'&tOrd=asc'.$filterGet,'reloadResults'); ?>
+                                <?php echo generateOrderButton(false,($fieldOrder == 'buy'.$warehouses[$i]['id'] && $typeOrder == 'desc'),'reports/result?fOrd=buy'.$warehouses[$i]['id'].'&tOrd=desc'.$filterGet,'reloadResults'); ?>                       
+                            </th>                                                                                                                                                                
                             <?php 
                                     }
+                                    if (count($warehouses) > 1) {
                             ?>                                                        
                             <th nowrap="nowrap" class="table-border-strong" style="min-width: 165px;">COMPRA GLOBAL                                
                                 <?php echo generateOrderButton(true,($fieldOrder == 'buy' && $typeOrder == 'asc'),'reports/result?fOrd=buy&tOrd=asc'.$filterGet,'reloadResults'); ?>
                                 <?php echo generateOrderButton(false,($fieldOrder == 'buy' && $typeOrder == 'desc'),'reports/result?fOrd=buy&tOrd=desc'.$filterGet,'reloadResults'); ?>                       
                             </th>                                                                                                                                                                                                   
                             <?php                            
+                                    }
                                 }
                             ?>                              
                         </tr>
@@ -117,13 +126,15 @@
                             <td nowrap="nowrap" class="text-center table-border-strong bg-light font-weight-bold <?php if ($quantityToBuy < 0) echo "text-red"; ?>"><?php echo $quantityToBuy; ?></td>
                             <?php 
                                     }
+                                    if (count($warehouses) > 1) {
                             ?>                                                                                                                                                                                                                                                                                                                                                    
                             <td nowrap="nowrap" class="text-center table-border-strong bg-light-strong font-weight-bold"><?php echo (int)$data[$i]['quantityToBuy']; ?></td>                                                                                                                                    
                             <?php                                    
+                                    }
                                 }
                             ?>                              
                         </tr>
-                        <?php
+                        <?php                                    
                                 } 
                             }
                         ?>                         

@@ -29,6 +29,7 @@ class Tasks extends CI_Controller {
 	function updateLastUnitPrice($key=null) {
 		if ($key != $this->config->item('taskKey')) exit;
 
+		@set_time_limit(0);
 		$this->load->model('articles_model','articles');
 		$this->articles->updateLastUnitPrice();
 	}	

@@ -6,7 +6,7 @@ class Articles_model extends CI_Model{
 	function __construct() {        
         parent::__construct();        
 
-        $this->company_db = $this->load->database('default', TRUE);         
+        $this->company_db = getSharedCompanyDb();          
     }      
     
    function getArticles($parameters=NULL){
@@ -1146,6 +1146,7 @@ class Articles_model extends CI_Model{
 		$lastPriceDetail = null;
 
 		if ($articleId > 0) {					
+			/*
 			$sql = "SELECT * 
 					FROM (
 	                     SELECT bills.billDate AS date,
@@ -1167,7 +1168,18 @@ class Articles_model extends CI_Model{
 						       stockMovements.system = 0 AND stockMovements.articleId = ".$articleId."						
 				    ) AS summaryLastUnitPrice 
 					ORDER BY YEAR(date) DESC, MONTH(date) DESC, DAY(date) DESC, realDate DESC
-					LIMIT 1";		
+					LIMIT 1";
+			*/					
+			$sql = "SELECT bills.billDate AS date,
+			               bills.date AS realDate,
+			               detailsByBill.unitPrice,
+			               CONCAT('Factura Nro. ', bills.letter, ' ', bills.serie, ' ', bills.number) AS observation,
+			               'BILL' AS type
+					FROM detailsByBill INNER JOIN bills ON detailsByBill.billId = bills.id
+					WHERE detailsByBill.deleted = 0 AND bills.deleted = 0 AND detailsByBill.unitPrice > 0 AND
+					      detailsByBill.articleId = ".$articleId."
+					ORDER BY DATE(bills.billDate) DESC, bills.date DESC, detailsByBill.id DESC
+ 					LIMIT 1";
 
 			$query = $this->company_db->query($sql);			
 			if ($query->num_rows() > 0) {				
@@ -1186,6 +1198,24 @@ class Articles_model extends CI_Model{
 	function updateLastUnitPrice($articleId=-1) {
 		$articleId = (int)$articleId;
 
+
+		if ($articleId <= 0) {
+			$sql = "UPDATE articles
+			        LEFT JOIN (SELECT billArticles.articleId,
+			                          (SELECT detailsByBill.unitPrice
+			                           FROM detailsByBill INNER JOIN bills ON detailsByBill.billId = bills.id
+			                           WHERE detailsByBill.deleted = 0 AND bills.deleted = 0 AND detailsByBill.unitPrice > 0 AND
+			                                 detailsByBill.articleId = billArticles.articleId
+			                           ORDER BY DATE(bills.billDate) DESC, bills.date DESC, detailsByBill.id DESC
+			                           LIMIT 1) AS unitPrice
+			                   FROM (SELECT DISTINCT articleId FROM detailsByBill) AS billArticles) AS lastPrices
+			               ON lastPrices.articleId = articles.id
+			        SET articles.lastUnitPrice = IFNULL(lastPrices.unitPrice, 0)
+			        WHERE articles.deleted = 0";
+			$this->company_db->query($sql);
+			return;
+		}
+
 		$sql = "SELECT id 		               
 		        FROM articles
 		        WHERE articles.deleted = 0";
@@ -1200,11 +1230,9 @@ class Articles_model extends CI_Model{
 		    for ($i=0; $i < count($articles); $i++) {
 
 		    	$dataLastUnitPrice = $this->getDetailLastUnitPrice($articles[$i]['id']);		   
-		    	if (isset($dataLastUnitPrice)) {
-		    		$this->company_db->set('lastUnitPrice',$dataLastUnitPrice['unitPrice']);	        				
-					$this->company_db->where('id',$articles[$i]['id']);												
-					$this->company_db->update('articles');
-		    	}		    			    	
+		    	$this->company_db->set('lastUnitPrice',(isset($dataLastUnitPrice) ? $dataLastUnitPrice['unitPrice'] : 0));
+				$this->company_db->where('id',$articles[$i]['id']);
+				$this->company_db->update('articles');		  		    			    	
 		    }
 		}
 	}

@@ -1078,5 +1078,21 @@ if (!function_exists('sanitizeQueryParameters'))
 	}
 }
 
+if (!function_exists('getSharedCompanyDb')) {
+	//Devuelve UNA sola conexion a la base, compartida por todos los modelos del request.
+	//Antes cada modelo abria la suya con load->database('default', TRUE): una transaccion iniciada
+	//en un modelo no cubria lo que hacian los demas (y no veian sus datos sin confirmar).
+	function getSharedCompanyDb() {
+		static $companyDb = NULL;
+
+		if ($companyDb === NULL) {
+			$CI =& get_instance();
+			$companyDb = $CI->load->database('default', TRUE);
+		}
+
+		return $companyDb;
+	}
+}
+
 /* End of file general_helper.php */
 /* Location: ./application/helpers/general_helper.php */
