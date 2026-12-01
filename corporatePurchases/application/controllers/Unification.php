@@ -48,8 +48,7 @@ class Unification extends CI_Controller {
 	}
 
 	function run($execute=0) {
-		$execute = ((int)$execute == 1);
-		$execute = false;
+		$execute = ((int)$execute == 1);		
 
 		@set_time_limit(0);
 		@ini_set('memory_limit','1024M');
